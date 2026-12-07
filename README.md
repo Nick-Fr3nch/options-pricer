@@ -14,7 +14,9 @@ Opens a browser at http://localhost:8501 with three tabs:
 
 A from-scratch options pricing library in Python:
 Black-Scholes, Greeks, implied volatility (Newton-Raphson + bisection),
-and a Cox-Ross-Rubinstein binomial tree with American early exercise.
+a Cox-Ross-Rubinstein binomial tree with American early exercise,
+and a Monte Carlo engine with variance reduction that also prices
+path-dependent Asian and barrier options.
 Includes a command-line interface, a full test suite, and a live-market IV smile notebook.
 
 ![Implied Volatility Smile](notebooks/iv_smile.png)
@@ -25,8 +27,9 @@ Includes a command-line interface, a full test suite, and a live-market IV smile
 - Greeks: Delta, Gamma, Vega, Theta, Rho - validated against finite differences
 - Implied volatility: Newton-Raphson with bisection fallback
 - Binomial tree (CRR): European and American options
+- Monte Carlo: European, Asian (arithmetic average), and barrier (knock-in/knock-out) options, with antithetic variates and Black-Scholes-anchored control variates
 - CLI for pricing, Greeks, IV, and tree pricing
-- 29 unit tests (known values, put-call parity, finite differences, edge cases)
+- 46 unit tests (known values, put-call parity, finite differences, edge cases, Monte Carlo convergence)
 - IV smile notebook using live option chains via yfinance
 
 ## Quick Start
@@ -69,6 +72,8 @@ Implied volatility: Newton-Raphson using Vega as the derivative, bisection fallb
 
 Binomial tree (CRR): u = exp(sigma*sqrt(dt)), d = 1/u, p = (exp((r-q)*dt) - d) / (u - d). Backward induction with max(continuation, intrinsic) for American exercise.
 
+Monte Carlo: simulate GBM paths under the risk-neutral drift (r - q), price = exp(-rT) * mean payoff. Variance reduction via antithetic variates (pair each draw Z with -Z) and a control variate anchored to a known Black-Scholes price (the vanilla payoff for exotics, the asset-or-nothing payoff for Europeans). The same engine prices path-dependent options with no closed form: arithmetic-average Asian options and barrier options (down/up, knock-in/out, discretely monitored). Every estimate comes with a standard error, plus the raw unadjusted estimate for comparison; `mc_convergence` shows the estimate settling onto the Black-Scholes price as the path count grows.
+
 ## Project Layout
 
     options-pricer/
@@ -77,10 +82,13 @@ Binomial tree (CRR): u = exp(sigma*sqrt(dt)), d = 1/u, p = (exp((r-q)*dt) - d) /
         greeks.py
         implied_vol.py
         binomial.py
+        monte_carlo.py
+        backtest.py
       tests/
       notebooks/
         iv_smile.ipynb
       cli.py
+      app.py
       requirements.txt
       README.md
 
@@ -88,7 +96,7 @@ Binomial tree (CRR): u = exp(sigma*sqrt(dt)), d = 1/u, p = (exp((r-q)*dt) - d) /
 
     pytest -v
 
-29 tests, all passing. Covers known analytic values, put-call parity, finite-difference Greeks, IV round-trips, no-arbitrage bounds, CRR convergence, and American early exercise.
+46 tests, all passing. Covers known analytic values, put-call parity, finite-difference Greeks, IV round-trips, no-arbitrage bounds, CRR convergence, American early exercise, and Monte Carlo convergence to Black-Scholes with variance-reduction and exotic-pricing checks.
 
 ## References
 
